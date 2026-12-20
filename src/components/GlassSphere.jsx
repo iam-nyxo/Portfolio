@@ -1,0 +1,181 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
+import * as THREE from "three";
+import { clamp01, easeOutCubic } from "../utils/math";
+
+const BASE_CAM_Z = 12; // must match the camera z in TechCanvas
+const LABEL_BASE_PX = 64; // size the label CSS is designed for
+const HOVER_GROWTH = 0.4; // 0.4 = bubble grows 40% on hover
+
+const VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+// Cheap "glass": bright rim (fresnel) + small highlight. Much lighter than
+// real transmission materials, so it is safe for an 8GB laptop.
+const FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uHover;
+  uniform float uOpacity;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vec3 n = normalize(vNormal);
+    vec3 v = normalize(vView);
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2);
+    vec3 l = normalize(vec3(-0.45, 0.65, 0.6));
+    float spec = pow(max(dot(reflect(-l, n), v), 0.0), 48.0);
+
+    float alpha = (0.07 + fres * 0.65 + spec * 0.55 + uHover * (0.10 + fres * 0.25)) * uOpacity;
+    vec3 col = mix(uColor, vec3(1.0), spec * 0.8 + fres * 0.15) * (0.55 + fres * 1.1 + uHover * 0.5);
+
+    gl_FragColor = vec4(col, alpha);
+    #include <colorspace_fragment>
+  }
+`;
+
+export default function GlassSphere({
+  orbit,
+  index,
+  layout,
+  progress,
+  clock,
+  reducedMotion,
+  onHoverChange,
+}) {
+  const { tech, color } = orbit;
+  const Icon = tech.icon;
+
+  const groupRef = useRef(null);
+  const materialRef = useRef(null);
+  const labelRef = useRef(null);
+  const hover = useRef({ target: 0, value: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const shaderArgs = useMemo(
+    () => [
+      {
+        uniforms: {
+          uColor: { value: new THREE.Color(color) },
+          uHover: { value: 0 },
+          uOpacity: { value: 0 },
+        },
+        vertexShader: VERTEX,
+        fragmentShader: FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      },
+    ],
+    [color]
+  );
+
+  useEffect(
+    () => () => {
+      document.body.style.cursor = "";
+    },
+    []
+  );
+
+  const handleOver = (event) => {
+    event.stopPropagation();
+    if (hover.current.target === 1) return;
+    hover.current.target = 1;
+    document.body.style.cursor = "pointer";
+    setHovered(true);
+    onHoverChange(true);
+  };
+
+  const handleOut = () => {
+    if (hover.current.target === 0) return;
+    hover.current.target = 0;
+    document.body.style.cursor = "";
+    setHovered(false);
+    onHoverChange(false);
+  };
+
+  useFrame((state, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const dt = Math.min(delta, 0.05);
+    const { pin } = progress.current;
+
+    // Spheres fly out of the galaxy one after another as you scroll
+    const raw = reducedMotion ? 1 : (pin - 0.06 - index * 0.012) / 0.26;
+    const local = easeOutCubic(clamp01(raw));
+
+    // Orbit position (an ellipse tilted in 3D)
+    const angle = orbit.angle0 + (reducedMotion ? 0 : clock.current.t * orbit.speed);
+    const radius = layout.rings[orbit.ring] * layout.fit * (0.25 + 0.75 * local);
+    const bob = reducedMotion
+      ? 0
+      : Math.sin(state.clock.elapsedTime * 0.9 + index * 1.7) * 0.12 * layout.fit;
+
+    const px = Math.cos(angle) * radius;
+    const py = Math.sin(angle) * radius * layout.cosTilt + bob;
+    const pz = Math.sin(angle) * radius * layout.sinTilt;
+    group.position.set(px, py, pz);
+
+    // Smooth hover animation
+    const h = hover.current;
+    h.value = THREE.MathUtils.damp(h.value, h.target, 7, dt);
+
+    const worldRadius = layout.sphereRadius * layout.fit * local * (1 + h.value * HOVER_GROWTH);
+    group.scale.setScalar(Math.max(worldRadius, 0.0001));
+
+    // Things further from the camera are dimmer
+    const depthScale = BASE_CAM_Z / (state.camera.position.z - pz);
+    const depthT = clamp01((depthScale - 0.72) / 0.8);
+    const fade = local * (0.45 + 0.55 * depthT);
+
+    const material = materialRef.current;
+    if (material) {
+      material.uniforms.uHover.value = h.value;
+      material.uniforms.uOpacity.value = Math.min(1, fade + h.value * 0.4 * local);
+    }
+
+    // The logo label follows the sphere's size on screen
+    const label = labelRef.current;
+    if (label) {
+      const pxPerUnit = state.size.height / state.viewport.height;
+      const diameterPx = worldRadius * 2 * pxPerUnit * depthScale;
+      label.style.transform = `scale(${(diameterPx / LABEL_BASE_PX).toFixed(3)})`;
+      label.style.opacity = Math.min(1, fade + h.value * local).toFixed(3);
+    }
+  });
+
+  return (
+    <group ref={groupRef} scale={0.0001}>
+      <mesh>
+        <sphereGeometry args={[1, 32, 24]} />
+        <shaderMaterial ref={materialRef} args={shaderArgs} />
+      </mesh>
+
+      {/* Invisible, larger hit area: the bubble reacts when the cursor is near it */}
+      <mesh scale={1.5} onPointerOver={handleOver} onPointerOut={handleOut}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <Html center pointerEvents="none" zIndexRange={[10, 0]}>
+        <div
+          ref={labelRef}
+          className={`tech-label${hovered ? " is-hovered" : ""}`}
+          style={{ "--tint": color }}
+        >
+          <Icon className="tech-label__icon" aria-hidden="true" />
+          <span className="tech-label__name">{tech.name}</span>
+        </div>
+      </Html>
+    </group>
+  );
+}

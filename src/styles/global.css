@@ -1,0 +1,159 @@
+/* ==========================================================
+   DESIGN TOKENS
+   ========================================================== */
+:root {
+  --bg-900: #030611;
+  --bg-800: #050916;
+  --bg-700: #080d20;
+
+  --blue: #168bff;
+  --cyan: #00c8ff;
+  --purple: #8b5cf6;
+  --violet: #a855f7;
+  --white: #ffffff;
+
+  --text: #e6ecff;
+  --text-muted: #9aa6c9;
+
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(140, 170, 255, 0.16);
+
+  --glow-blue: 0 0 24px rgba(22, 139, 255, 0.35);
+  --glow-purple: 0 0 24px rgba(139, 92, 246, 0.35);
+
+  --gradient-accent: linear-gradient(135deg, var(--cyan), var(--blue) 45%, var(--violet));
+  --gradient-button: linear-gradient(135deg, #1272e6, #7c4ddf);
+
+  --font-main: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --nav-h: 72px;
+  --container: 1180px;
+  --radius: 18px;
+  --section-pad: clamp(5rem, 10vw, 8rem);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================
+   RESET / BASE
+   ========================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #26325f var(--bg-900);
+}
+
+html:not(.lenis) {
+  scroll-behavior: smooth;
+}
+
+html.no-scroll {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-900);
+  color: var(--text);
+  font-family: var(--font-main);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--white);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); }
+h2 { font-size: clamp(2rem, 4.5vw, 3.25rem); }
+h3 { font-size: clamp(1.2rem, 2vw, 1.5rem); }
+
+p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+img, canvas, svg { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.45);
+  color: var(--white);
+}
+
+main:focus { outline: none; }
+
+/* ==========================================================
+   LENIS (smooth scroll) REQUIRED RULES
+   ========================================================== */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ==========================================================
+   UTILITIES
+   ========================================================== */
+.container {
+  width: min(100% - 2.5rem, var(--container));
+  margin-inline: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--bg-900);
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+.gradient-text {
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

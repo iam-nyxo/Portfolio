@@ -1,0 +1,200 @@
+/* ==========================================================
+   Page-wide galaxy fades out while the Tech Stack scene owns the screen
+   ========================================================== */
+.galaxy-canvas {
+  transition: opacity 0.9s var(--ease-out);
+}
+
+html[data-stage="tech"] .galaxy-canvas {
+  opacity: 0;
+}
+
+/* ==========================================================
+   TECH STACK: tall track + sticky stage
+   ========================================================== */
+.tech {
+  position: relative;
+  z-index: 2;
+}
+
+.tech__track {
+  position: relative;
+  height: 300vh;
+  height: 300svh; /* change this to make the scroll longer or shorter */
+}
+
+.tech--static .tech__track {
+  height: 100vh;
+  height: 100svh;
+}
+
+.tech__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.tech__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.tech__canvas canvas {
+  touch-action: pan-y; /* keep vertical page scrolling working on phones */
+}
+
+.tech__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--nav-h) + 1.25rem) 0 clamp(1.25rem, 4vh, 2.5rem);
+  pointer-events: none;
+}
+
+.tech__heading {
+  width: min(100% - 2.5rem, var(--container));
+  margin-inline: auto;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.tech__heading .section-heading {
+  margin-bottom: 0;
+}
+
+.tech__heading .section-heading__description {
+  max-width: 44ch;
+  font-size: 1rem;
+}
+
+.tech__footer {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  width: min(100% - 2.5rem, var(--container));
+  margin-inline: auto;
+  opacity: 0;
+}
+
+.tech__hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+}
+
+.tech__hint-touch {
+  display: none;
+}
+
+.tech__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.6rem;
+}
+
+.tech__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(3, 6, 17, 0.55);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.tech__legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 8px var(--dot);
+}
+
+/* ==========================================================
+   FLOATING LOGO LABELS (drawn on top of the 3D spheres)
+   ========================================================== */
+.tech-label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  opacity: 0;
+  color: var(--white);
+  pointer-events: none;
+  user-select: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.tech-label__icon {
+  width: 28px;
+  height: 28px;
+  color: var(--tint, var(--white));
+  filter: drop-shadow(0 0 6px var(--tint, transparent));
+  transition: filter 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+}
+
+.tech-label.is-hovered .tech-label__icon {
+  filter: drop-shadow(0 0 14px var(--tint, transparent));
+  transform: scale(1.1);
+}
+
+.tech-label__name {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 8px var(--bg-900);
+  transition: color 0.3s var(--ease-out);
+}
+
+.tech-label.is-hovered .tech-label__name {
+  color: var(--white);
+}
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+@media (hover: none) {
+  .tech__hint-pointer {
+    display: none;
+  }
+  .tech__hint-touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 640px) {
+  .tech__track {
+    height: 260vh;
+    height: 260svh;
+  }
+  .tech__legend li {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-height: 640px) {
+  .tech__heading .section-heading__description {
+    display: none;
+  }
+}

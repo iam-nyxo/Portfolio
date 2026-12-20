@@ -1,0 +1,18 @@
+/* Tablet and below: hamburger menu */
+@media (max-width: 1024px) {
+  .site-nav__links { display: none; }
+  .site-nav__toggle { display: flex; }
+}
+
+/* Desktop: the mobile menu never exists */
+@media (min-width: 1025px) {
+  .mobile-menu { display: none; }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+  :root { --nav-h: 64px; }
+
+  .hero__actions { flex-direction: column; }
+  .hero__actions .btn { width: 100%; max-width: 320px; }
+}
